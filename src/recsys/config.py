@@ -21,6 +21,7 @@ class Config:
     val_start: datetime
     test_start: datetime
     positive_min_stars: int
+    ranker_train_start: datetime = datetime(2020, 7, 1)
 
 
 def load_config(path: Path) -> Config:
@@ -70,11 +71,19 @@ def load_config(path: Path) -> Config:
         raise ValueError("split boundaries must be timezone-naive datetimes")
     if val_start >= test_start:
         raise ValueError("val_start must be before test_start")
+    ranker_train_start = values.get("ranker_train_start", datetime(2020, 7, 1))
+    if not isinstance(ranker_train_start, datetime):
+        raise ValueError("ranker_train_start must be a TOML datetime")
+    if ranker_train_start.tzinfo is not None:
+        raise ValueError("ranker_train_start must be a timezone-naive datetime")
+    if ranker_train_start >= val_start:
+        raise ValueError("ranker_train_start must be before val_start")
     positive_min_stars = values["positive_min_stars"]
     valid_threshold = type(positive_min_stars) is int and positive_min_stars in range(1, 6)
     if not valid_threshold:
         raise ValueError("positive_min_stars must be an integer from 1 to 5")
     return Config(
+        ranker_train_start=ranker_train_start,
         name=name,
         raw_dir=raw_dir,
         data_dir=root / "data" / name,

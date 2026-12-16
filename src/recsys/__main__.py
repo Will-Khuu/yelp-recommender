@@ -11,7 +11,7 @@ from recsys.data.stats import write_stats
 from recsys.eval.run import evaluate, write_reports
 from recsys.eval.task import build_task
 from recsys.models import REGISTRY
-from recsys.retrieval import CandidateGenerator, candidate_recall
+from recsys.retrieval import DEFAULT_SIZES, candidate_recall, default_generator
 
 
 def main() -> None:
@@ -25,6 +25,9 @@ def main() -> None:
     command.add_argument("--split", choices=("val", "test"), default="val")
     command.add_argument("--models", default="popular,recent_popular,als")
     command = commands.add_parser("retrieve")
+    command.add_argument("--config", type=Path, required=True)
+    command.add_argument("--split", choices=("val", "test"), default="val")
+    command = commands.add_parser("rank")
     command.add_argument("--config", type=Path, required=True)
     command.add_argument("--split", choices=("val", "test"), default="val")
     args = parser.parse_args()
@@ -43,12 +46,15 @@ def main() -> None:
         task = build_task(cfg, args.split)
         reports = [evaluate(task, REGISTRY[name]()) for name in names]
         write_reports(cfg, args.split, reports)
+    elif args.command == "rank":
+        from recsys.ranking.pipeline import run_test, run_val, write_ranker_report
+
+        report = run_val(cfg) if args.split == "val" else run_test(cfg)
+        write_ranker_report(cfg, args.split, report)
     elif args.command == "retrieve":
         task = build_task(cfg, args.split)
-        sizes = {"two_tower": 300, "als": 300, "recent_popular": 100}
-        generator = CandidateGenerator(
-            {name: REGISTRY[name]() for name in sizes}, sizes, backfill="recent_popular"
-        )
+        sizes = DEFAULT_SIZES
+        generator = default_generator()
         generator.fit(task.history)
         candidates = generator.generate(task.requests)
         report = candidate_recall(candidates, task, generator.sources)
