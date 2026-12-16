@@ -11,12 +11,13 @@ from recsys.eval.task import EvalTask, build_task
 from recsys.ranking.features import (
     FEATURE_GROUPS,
     FeatureInputs,
-    build_features,
+    FeatureStore,
+    candidate_pairs,
     load_feature_inputs,
 )
 from recsys.ranking.model import Ranker
 from recsys.ranking.model import sample_negatives as _sample
-from recsys.retrieval import DEFAULT_SIZES, CandidateGenerator, default_generator
+from recsys.retrieval import CandidateGenerator, default_generator
 
 GRID = [
     {"max_depth": depth, "min_child_weight": weight} for depth in (4, 6, 8) for weight in (10, 50)
@@ -47,25 +48,13 @@ def build_stage(
     generator = default_generator()
     generator.fit(task.history)
     candidates = generator.generate(task.requests)
-    schema = {"user_id": pl.String, "business_id": pl.String, "list_position": pl.Int64}
-    schema.update({f"rank_{name}": pl.Int64 for name in DEFAULT_SIZES})
-    schema["label"] = pl.Int8
-    rows = [
-        (
-            request.user_id,
-            item.business_id,
-            position,
-            *(item.source_ranks.get(name) for name in DEFAULT_SIZES),
-            int(item.business_id in task.truth[request.user_id]),
-        )
-        for request, ranked in zip(task.requests, candidates, strict=True)
-        for position, item in enumerate(ranked)
-    ]
-    pairs = pl.DataFrame(rows, schema=schema, orient="row")
-    del rows, candidates
+    pairs = candidate_pairs(task.requests, candidates, task.truth)
+    del candidates
     if sample_negatives is not None:
         pairs = _sample(pairs, sample_negatives)
-    return Stage(task, build_features(pairs, task.history, inputs, generator), generator)
+    return Stage(
+        task, FeatureStore.build(task.history, inputs).features(pairs, generator), generator
+    )
 
 
 def rank_lists(stage: Stage, scores: np.ndarray, k: int) -> list[list[str]]:
@@ -120,17 +109,7 @@ def _fit(train, evaluation, features, params, name):
 
 def _save(cfg: Config, winner: Ranker) -> None:
     cfg.data_dir.mkdir(parents=True, exist_ok=True)
-    winner.booster.save_model(cfg.data_dir / "ranker.json")
-    (cfg.data_dir / "ranker_meta.json").write_text(
-        json.dumps(
-            {
-                "params": winner.params,
-                "features": winner.features,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    winner.save(cfg.data_dir)
 
 
 def _finish(cfg, evaluation, winner, report, grid, ablation, sizes):

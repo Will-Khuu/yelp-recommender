@@ -1,0 +1,11 @@
+data
+artifacts
+reports
+tests
+.git
+.github
+**/__pycache__
+*.egg-info
+.venv
+.audit
+specs

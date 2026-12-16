@@ -1,5 +1,7 @@
+import json
 from collections import defaultdict
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -28,9 +30,11 @@ class ALS:
             metro: np.array([item_index[item] for item in sorted(items)], dtype=np.int32)
             for metro, items in history.businesses.group_by("metro").agg("business_id").iter_rows()
         }
-        self.model = AlternatingLeastSquares(
+        model = AlternatingLeastSquares(
             factors=64, regularization=0.05, alpha=10.0, iterations=20, random_state=0
         )
+        self.user_factors = np.empty((0, 64), dtype=np.float32)
+        self.item_factors = np.empty((0, 64), dtype=np.float32)
         if not self.users or not self.items:
             return
         rows = np.array([self.users[user] for user in positives["user_id"]])
@@ -39,7 +43,9 @@ class ALS:
             (np.ones(positives.height, dtype=np.float32), (rows, columns)),
             shape=(len(self.users), len(self.items)),
         )
-        self.model.fit(matrix, show_progress=False)
+        model.fit(matrix, show_progress=False)
+        self.user_factors = np.array(model.user_factors, dtype=np.float32, copy=True)
+        self.item_factors = np.array(model.item_factors, dtype=np.float32, copy=True)
 
     def covers(self, user_id: str) -> bool:
         return user_id in self.users
@@ -60,25 +66,54 @@ class ALS:
             items = self.metro_items.get(metro, np.array([], dtype=np.int32))
             if not items.size:
                 continue
-            factors = self.model.item_factors[items]
+            factors = self.item_factors[items]
             local_index = {self.items[item]: i for i, item in enumerate(items)}
-            for start in range(0, len(positions), 256):
-                batch = positions[start : start + 256]
-                users = [self.users[requests[i].user_id] for i in batch]
-                scores = self.model.user_factors[users] @ factors.T
-                for row, position in enumerate(batch):
-                    excluded = [
-                        local_index[item]
-                        for item in requests[position].exclude
-                        if item in local_index
-                    ]
-                    scores[row, excluded] = -np.inf
+            for position in positions:
+                user_id = requests[position].user_id
+                scores = factors @ self.user_factors[self.users[user_id]]
+                excluded = [
+                    local_index[item] for item in requests[position].exclude if item in local_index
+                ]
+                scores[excluded] = -np.inf
                 size = min(k, items.size)
-                top = np.argpartition(-scores, size - 1, axis=1)[:, :size]
-                for row, position in enumerate(batch):
-                    cutoff = scores[row, top[row]].min()
-                    candidates = np.flatnonzero(scores[row] >= cutoff)
-                    candidates = candidates[np.isfinite(scores[row, candidates])]
-                    order = np.lexsort((items[candidates], -scores[row, candidates]))
-                    results[position] = [self.items[items[i]] for i in candidates[order[:k]]]
+                top = np.argpartition(-scores, size - 1)[:size]
+                cutoff = scores[top].min()
+                candidates = np.flatnonzero(scores >= cutoff)
+                candidates = candidates[np.isfinite(scores[candidates])]
+                order = np.lexsort((items[candidates], -scores[candidates]))
+                results[position] = [self.items[items[i]] for i in candidates[order[:k]]]
         return results
+
+    def save(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        np.savez(
+            path / "factors.npz", user_factors=self.user_factors, item_factors=self.item_factors
+        )
+        (path / "als.json").write_text(
+            json.dumps(
+                {
+                    "items": self.items,
+                    "users": list(self.users),
+                    "metro_items": {
+                        metro: items.tolist() for metro, items in self.metro_items.items()
+                    },
+                }
+            )
+            + "\n"
+        )
+        self.popular.save(path / "popular")
+
+    @classmethod
+    def load(cls, path: Path):
+        model = cls()
+        meta = json.loads((path / "als.json").read_text())
+        model.items = meta["items"]
+        model.users = {user: i for i, user in enumerate(meta["users"])}
+        model.metro_items = {
+            metro: np.array(items, dtype=np.int32) for metro, items in meta["metro_items"].items()
+        }
+        with np.load(path / "factors.npz") as factors:
+            model.user_factors = factors["user_factors"]
+            model.item_factors = factors["item_factors"]
+        model.popular = Popular.load(path / "popular")
+        return model
