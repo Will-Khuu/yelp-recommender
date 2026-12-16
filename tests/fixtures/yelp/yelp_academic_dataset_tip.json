@@ -1,0 +1,5 @@
+{"user_id": "u1", "business_id": "p1", "date": "2021-02-01 00:00:00", "compliment_count": 2, "text": "Synthetic tip"}
+{"user_id": "u1", "business_id": "p2", "date": "2021-02-01 00:00:00", "compliment_count": 2, "text": "Synthetic tip"}
+{"user_id": "u1", "business_id": "t1", "date": "2021-02-01 00:00:00", "compliment_count": 2, "text": "Synthetic tip"}
+{"user_id": "u1", "business_id": "far", "date": "2021-02-01 00:00:00", "compliment_count": 2, "text": "Synthetic tip"}
+{"user_id": "u1", "business_id": "shop", "date": "2021-02-01 00:00:00", "compliment_count": 2, "text": "Synthetic tip"}
