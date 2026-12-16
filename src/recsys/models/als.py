@@ -41,6 +41,9 @@ class ALS:
         )
         self.model.fit(matrix, show_progress=False)
 
+    def covers(self, user_id: str) -> bool:
+        return user_id in self.users
+
     def recommend(self, requests: Sequence[Request], k: int) -> list[list[str]]:
         self.last_fallback_count = 0
         results: list[list[str]] = [[] for _ in requests]

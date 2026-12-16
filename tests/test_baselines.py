@@ -235,6 +235,9 @@ def test_als_reports_cold_and_low_star_fallback(task):
     )
     model = ALS()
     assert evaluate(task, model).fallback_users == 2
+    assert model.covers("u")
+    assert not model.covers("cold")
+    assert not model.covers("low")
     assert model.recommend([], 10) == []
     assert model.last_fallback_count == 0
     model.recommend(requests, 10)

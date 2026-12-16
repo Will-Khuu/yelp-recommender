@@ -2,9 +2,9 @@ CONFIG ?= configs/philadelphia.toml
 PY ?= ~/venvs/yelp-recsys/bin/python
 
 SPLIT ?= val
-MODELS ?= popular,recent_popular,als
+MODELS ?= popular,recent_popular,als,two_tower
 
-.PHONY: install data test lint eval
+.PHONY: install data test lint eval retrieve
 install:
 	$(PY) -m pip install -e '.[dev]'
 data:
@@ -16,3 +16,6 @@ lint:
 
 eval:
 	$(PY) -m recsys evaluate --config $(CONFIG) --split $(SPLIT) --models $(MODELS)
+
+retrieve:
+	$(PY) -m recsys retrieve --config $(CONFIG) --split $(SPLIT)
