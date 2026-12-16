@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -155,3 +158,26 @@ def test_stats_rejects_boundary_violation(cfg):
         db.table("broken").write_parquet(path)
     with pytest.raises(ValueError, match="Train timestamps"):
         write_stats(cfg)
+
+
+def test_cli_ingest_writes_stats(tmp_path):
+    (tmp_path / "pyproject.toml").touch()
+    config = tmp_path / "fixture.toml"
+    config.write_text(
+        'name = "fixture"\n'
+        'metros = ["philadelphia"]\n'
+        'categories = ["Restaurants", "Food"]\n'
+        "val_start = 2021-01-01T00:00:00\n"
+        "test_start = 2021-07-01T00:00:00\n"
+        "positive_min_stars = 4\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "recsys", "ingest", "--config", str(config)],
+        env={**os.environ, "YELP_RAW_DIR": str(FIXTURES)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = tmp_path / "reports" / "fixture" / "data_stats.md"
+    assert str(report) in result.stdout
+    assert "| interactions | 16 |" in report.read_text()

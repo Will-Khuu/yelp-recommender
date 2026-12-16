@@ -1,5 +1,9 @@
 import argparse
+import json
+from dataclasses import asdict
 from pathlib import Path
+
+import polars as pl
 
 from recsys.config import load_config
 from recsys.data.ingest import ingest
@@ -7,6 +11,7 @@ from recsys.data.stats import write_stats
 from recsys.eval.run import evaluate, write_reports
 from recsys.eval.task import build_task
 from recsys.models import REGISTRY
+from recsys.retrieval import CandidateGenerator, candidate_recall
 
 
 def main() -> None:
@@ -19,6 +24,9 @@ def main() -> None:
     command.add_argument("--config", type=Path, required=True)
     command.add_argument("--split", choices=("val", "test"), default="val")
     command.add_argument("--models", default="popular,recent_popular,als")
+    command = commands.add_parser("retrieve")
+    command.add_argument("--config", type=Path, required=True)
+    command.add_argument("--split", choices=("val", "test"), default="val")
     args = parser.parse_args()
     if args.command == "evaluate":
         names = args.models.split(",")
@@ -28,12 +36,66 @@ def main() -> None:
     cfg = load_config(args.config)
     if args.command == "ingest":
         ingest(cfg)
-    if args.command == "evaluate":
+        print(write_stats(cfg))
+    elif args.command == "stats":
+        print(write_stats(cfg))
+    elif args.command == "evaluate":
         task = build_task(cfg, args.split)
         reports = [evaluate(task, REGISTRY[name]()) for name in names]
         write_reports(cfg, args.split, reports)
-    else:
-        print(write_stats(cfg))
+    elif args.command == "retrieve":
+        task = build_task(cfg, args.split)
+        sizes = {"two_tower": 300, "als": 300, "recent_popular": 100}
+        generator = CandidateGenerator(
+            {name: REGISTRY[name]() for name in sizes}, sizes, backfill="recent_popular"
+        )
+        generator.fit(task.history)
+        candidates = generator.generate(task.requests)
+        report = candidate_recall(candidates, task, generator.sources)
+        cfg.reports_dir.mkdir(parents=True, exist_ok=True)
+        prefix = cfg.reports_dir / f"retrieval_{args.split}"
+        prefix.with_suffix(".json").write_text(json.dumps(asdict(report), indent=2) + "\n")
+        lines = [f"# Candidate retrieval: {args.split}", ""]
+        for label, summary in [("overall", report.overall), *report.slices.items()]:
+            lines.extend(
+                [
+                    f"## {label}",
+                    "",
+                    f"Users: {summary['users']}",
+                    "",
+                    f"Candidate recall: {summary['candidate_recall']:.6f}",
+                    "",
+                    f"Mean list length: {summary['mean_list_length']:.3f}",
+                    "",
+                    "| Source | Recall | Only-by-source share | Covered users |",
+                    "| --- | ---: | ---: | ---: |",
+                ]
+            )
+            for name in sizes:
+                recall = summary["source_recall"].get(name, 0.0)
+                only = summary["only_by_source"].get(name, 0.0)
+                covered = summary["covered_share"][name]
+                lines.append(f"| {name} | {recall:.6f} | {only:.6f} | {covered:.6f} |")
+            lines.append("")
+        markdown = "\n".join(lines) + "\n"
+        prefix.with_suffix(".md").write_text(markdown)
+        schema = {"user_id": pl.String, "business_id": pl.String, "list_position": pl.Int64}
+        schema.update({f"rank_{name}": pl.Int64 for name in sizes})
+        rows = [
+            (
+                request.user_id,
+                item.business_id,
+                position,
+                *(item.source_ranks.get(name) for name in sizes),
+            )
+            for request, ranked in zip(task.requests, candidates, strict=True)
+            for position, item in enumerate(ranked)
+        ]
+        cfg.data_dir.mkdir(parents=True, exist_ok=True)
+        pl.DataFrame(rows, schema=schema, orient="row").write_parquet(
+            cfg.data_dir / f"candidates_{args.split}.parquet"
+        )
+        print(markdown, end="")
 
 
 if __name__ == "__main__":
