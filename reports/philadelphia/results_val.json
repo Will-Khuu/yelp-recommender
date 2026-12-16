@@ -1,0 +1,155 @@
+[
+  {
+    "name": "popular",
+    "fit_seconds": 0.015572458003589418,
+    "recommend_seconds": 0.02735450000182027,
+    "fallback_users": 0,
+    "overall": {
+      "users": 17500,
+      "recall_at_10": 0.017274457893390882,
+      "recall_at_50": 0.05032667311837647,
+      "ndcg_at_10": 0.010125126153941368,
+      "hit_rate_at_10": 0.028857142857142856
+    },
+    "slices": {
+      "cold": {
+        "users": 7725,
+        "recall_at_10": 0.023554416247588812,
+        "recall_at_50": 0.06802240787528324,
+        "ndcg_at_10": 0.013190924441193665,
+        "hit_rate_at_10": 0.034433656957928806
+      },
+      "light": {
+        "users": 4656,
+        "recall_at_10": 0.012732778001427468,
+        "recall_at_50": 0.037223601248387715,
+        "ndcg_at_10": 0.007796493567419649,
+        "hit_rate_at_10": 0.020189003436426118
+      },
+      "warm": {
+        "users": 5119,
+        "recall_at_10": 0.011928371409859462,
+        "recall_at_50": 0.035540260074727895,
+        "ndcg_at_10": 0.007616593540896071,
+        "hit_rate_at_10": 0.028325844891580385
+      }
+    },
+    "confidence_intervals": {
+      "recall_at_10": [
+        0.015585971856713728,
+        0.019062479240268652
+      ],
+      "ndcg_at_10": [
+        0.009099557722312699,
+        0.011185559106761885
+      ]
+    },
+    "catalog_coverage_at_10": 0.001581105785858985,
+    "truth_businesses": 29872,
+    "truth_outside_catalog": 1799,
+    "truth_outside_catalog_share": 0.06022362078200321,
+    "users_with_truth_outside_catalog": 1652
+  },
+  {
+    "name": "recent_popular",
+    "fit_seconds": 0.024472791999869514,
+    "recommend_seconds": 0.034464500000467524,
+    "fallback_users": 0,
+    "overall": {
+      "users": 17500,
+      "recall_at_10": 0.019529383209076382,
+      "recall_at_50": 0.06494548017943959,
+      "ndcg_at_10": 0.011435104155763359,
+      "hit_rate_at_10": 0.03251428571428571
+    },
+    "slices": {
+      "cold": {
+        "users": 7725,
+        "recall_at_10": 0.02648827917857044,
+        "recall_at_50": 0.08212241644750257,
+        "ndcg_at_10": 0.015202085600452728,
+        "hit_rate_at_10": 0.03650485436893204
+      },
+      "light": {
+        "users": 4656,
+        "recall_at_10": 0.016208318366262874,
+        "recall_at_50": 0.05430608533312695,
+        "ndcg_at_10": 0.009574840762427208,
+        "hit_rate_at_10": 0.025128865979381444
+      },
+      "warm": {
+        "users": 5119,
+        "recall_at_10": 0.012048509316479807,
+        "recall_at_50": 0.04870113357534604,
+        "ndcg_at_10": 0.0074424209557531484,
+        "hit_rate_at_10": 0.03320961125219769
+      }
+    },
+    "confidence_intervals": {
+      "recall_at_10": [
+        0.017645331097213886,
+        0.021258157058080443
+      ],
+      "ndcg_at_10": [
+        0.010347066704190519,
+        0.012551623845221127
+      ]
+    },
+    "catalog_coverage_at_10": 0.0012846484510104254,
+    "truth_businesses": 29872,
+    "truth_outside_catalog": 1799,
+    "truth_outside_catalog_share": 0.06022362078200321,
+    "users_with_truth_outside_catalog": 1652
+  },
+  {
+    "name": "als",
+    "fit_seconds": 26.51750658400124,
+    "recommend_seconds": 1.6938726250009495,
+    "fallback_users": 8539,
+    "overall": {
+      "users": 17500,
+      "recall_at_10": 0.027895019820980745,
+      "recall_at_50": 0.0788058241776545,
+      "ndcg_at_10": 0.016164159654629532,
+      "hit_rate_at_10": 0.04611428571428571
+    },
+    "slices": {
+      "cold": {
+        "users": 7725,
+        "recall_at_10": 0.023554416247588812,
+        "recall_at_50": 0.06802240787528324,
+        "ndcg_at_10": 0.013190924441193665,
+        "hit_rate_at_10": 0.034433656957928806
+      },
+      "light": {
+        "users": 4656,
+        "recall_at_10": 0.030623107145336528,
+        "recall_at_50": 0.0825243792860609,
+        "ndcg_at_10": 0.017403232543118676,
+        "hit_rate_at_10": 0.04402920962199313
+      },
+      "warm": {
+        "users": 5119,
+        "recall_at_10": 0.031964015332262674,
+        "recall_at_50": 0.09169668144490942,
+        "ndcg_at_10": 0.019524018739409114,
+        "hit_rate_at_10": 0.06563781988669662
+      }
+    },
+    "confidence_intervals": {
+      "recall_at_10": [
+        0.025720963070349868,
+        0.030078741198275125
+      ],
+      "ndcg_at_10": [
+        0.014935504292123036,
+        0.01741691469630328
+      ]
+    },
+    "catalog_coverage_at_10": 0.058747961855822914,
+    "truth_businesses": 29872,
+    "truth_outside_catalog": 1799,
+    "truth_outside_catalog_share": 0.06022362078200321,
+    "users_with_truth_outside_catalog": 1652
+  }
+]
