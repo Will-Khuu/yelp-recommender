@@ -105,3 +105,36 @@ def test_empty_history_constructor(cfg):
     )
     history = History(frame, pl.read_parquet(cfg.data_dir / "businesses.parquet"), cfg.val_start, 4)
     assert history.interactions.is_empty()
+
+
+def test_val_matches_split_column(cfg):
+    from polars.testing import assert_frame_equal
+
+    from recsys.eval.task import build_window_task
+
+    task = build_task(cfg, "val")
+    old = pl.read_parquet(cfg.data_dir / "interactions.parquet")
+    old_labels = old.filter(pl.col("split") == "val")
+    old_past = old.filter(pl.col("ts") < cfg.val_start).drop("split")
+    seen = old_past.select("user_id", "business_id").unique()
+    novel = old_labels.filter(pl.col("stars") >= cfg.positive_min_stars).join(
+        seen, on=["user_id", "business_id"], how="anti"
+    )
+    truth = {
+        user: frozenset(items)
+        for user, items in novel.group_by("user_id").agg("business_id").iter_rows()
+    }
+    assert task.truth == truth
+    assert_frame_equal(task.history.interactions, old_past)
+    window = build_window_task(cfg, "val", cfg.val_start, cfg.test_start)
+    assert task.requests == window.requests
+    assert task.slices == window.slices
+    assert task.catalog_by_metro == window.catalog_by_metro
+
+
+def test_ranker_window(cfg):
+    cfg = replace(cfg, ranker_train_start=datetime(2020, 1, 1))
+    task = build_task(cfg, "ranker_train")
+    assert task.history.interactions.is_empty()
+    assert task.truth["seed"] == frozenset({"b"})
+    assert "cold" not in task.truth

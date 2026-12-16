@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
 import polars as pl
@@ -6,10 +7,12 @@ import polars as pl
 from recsys.config import Config
 from recsys.models.base import History, Request
 
+TaskName = Literal["ranker_train", "val", "test"]
+
 
 @dataclass(frozen=True)
 class EvalTask:
-    split: Literal["val", "test"]
+    split: TaskName
     history: History
     requests: list[Request]
     truth: dict[str, frozenset[str]]
@@ -17,9 +20,20 @@ class EvalTask:
     catalog_by_metro: dict[str, frozenset[str]]
 
 
-def build_task(cfg: Config, split: Literal["val", "test"]) -> EvalTask:
-    if split not in {"val", "test"}:
+def build_task(cfg: Config, split: TaskName) -> EvalTask:
+    windows = {
+        "ranker_train": (cfg.ranker_train_start, cfg.val_start),
+        "val": (cfg.val_start, cfg.test_start),
+        "test": (cfg.test_start, None),
+    }
+    if split not in windows:
         raise ValueError(f"Invalid evaluation split: {split}")
+    return build_window_task(cfg, split, *windows[split])
+
+
+def build_window_task(
+    cfg: Config, name: TaskName, start: datetime, end: datetime | None
+) -> EvalTask:
     interactions = pl.read_parquet(cfg.data_dir / "interactions.parquet").select(
         "user_id", "business_id", "stars", "ts", "split"
     )
@@ -35,11 +49,13 @@ def build_task(cfg: Config, split: Literal["val", "test"]) -> EvalTask:
     unknown = interactions.join(businesses.select("business_id"), on="business_id", how="anti")
     if not unknown.is_empty():
         raise ValueError("Interaction business_id missing from businesses")
-    split_start = cfg.val_start if split == "val" else cfg.test_start
+    split_start = start
     past = interactions.filter(pl.col("ts") < split_start).drop("split")
     catalog = businesses.join(past.select("business_id").unique(), on="business_id", how="semi")
     history = History(past, catalog, split_start, cfg.positive_min_stars)
-    evaluation = interactions.filter(pl.col("split") == split)
+    evaluation = interactions.filter(pl.col("ts") >= start)
+    if end is not None:
+        evaluation = evaluation.filter(pl.col("ts") < end)
     seen = past.select("user_id", "business_id").unique()
     positives = evaluation.filter(pl.col("stars") >= cfg.positive_min_stars)
     novel = positives.join(seen, on=["user_id", "business_id"], how="anti")
@@ -80,4 +96,4 @@ def build_task(cfg: Config, split: Literal["val", "test"]) -> EvalTask:
         metro: frozenset(items)
         for metro, items in catalog.group_by("metro").agg("business_id").iter_rows()
     }
-    return EvalTask(split, history, requests, truth, slices, catalog_by_metro)
+    return EvalTask(name, history, requests, truth, slices, catalog_by_metro)

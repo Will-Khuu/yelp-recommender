@@ -4,7 +4,7 @@ PY ?= ~/venvs/yelp-recsys/bin/python
 SPLIT ?= val
 MODELS ?= popular,recent_popular,als,two_tower
 
-.PHONY: install data test lint eval retrieve
+.PHONY: install data test lint eval retrieve rank
 install:
 	$(PY) -m pip install -e '.[dev]'
 data:
@@ -19,3 +19,6 @@ eval:
 
 retrieve:
 	$(PY) -m recsys retrieve --config $(CONFIG) --split $(SPLIT)
+
+rank:
+	$(PY) -m recsys rank --config $(CONFIG) --split $(SPLIT)

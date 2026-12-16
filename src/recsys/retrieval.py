@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 
 from recsys.eval.task import EvalTask
+from recsys.models import REGISTRY
 from recsys.models.base import History, Recommender, Request
 
 
@@ -146,4 +147,15 @@ def candidate_recall(
             )
             for name in ("cold", "light", "warm")
         },
+    )
+
+
+DEFAULT_SIZES = {"two_tower": 300, "als": 300, "recent_popular": 100}
+
+
+def default_generator() -> CandidateGenerator:
+    return CandidateGenerator(
+        {name: REGISTRY[name]() for name in DEFAULT_SIZES},
+        DEFAULT_SIZES,
+        backfill="recent_popular",
     )

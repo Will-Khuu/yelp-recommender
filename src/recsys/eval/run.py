@@ -20,6 +20,7 @@ class ModelReport:
     overall: dict[str, float | int]
     slices: dict[str, dict[str, float | int]]
     confidence_intervals: dict[str, tuple[float, float]]
+    slice_confidence_intervals: dict[str, dict[str, tuple[float, float]]]
     catalog_coverage_at_10: float
     truth_businesses: int
     truth_outside_catalog: int
@@ -53,10 +54,37 @@ def evaluate(task: EvalTask, model: Recommender, ks=(10, 50)) -> ModelReport:
     results = model.recommend(task.requests, k)
     recommend_seconds = perf_counter() - start
     fallback_users = getattr(model, "last_fallback_count", 0)
+    return score_lists(
+        task,
+        model.name,
+        results,
+        fit_seconds=fit_seconds,
+        recommend_seconds=recommend_seconds,
+        fallback_users=fallback_users,
+        ks=ks,
+    )
+
+
+def score_lists(
+    task: EvalTask,
+    name: str,
+    results: list[list[str]],
+    *,
+    fit_seconds: float = 0.0,
+    recommend_seconds: float = 0.0,
+    fallback_users: int = 0,
+    ks=(10, 50),
+) -> ModelReport:
+    if any(k <= 0 for k in ks):
+        raise ValueError("Ranking cutoffs must be positive")
+    if 10 not in ks:
+        raise ValueError("Ranking cutoffs must include 10")
+    cutoffs = sorted(set(ks))
+    k = max(cutoffs)
     if len(results) != len(task.requests):
         users = ", ".join(request.user_id for request in task.requests[:5])
         raise ValueError(
-            f"{model.name}: result count mismatch for users {users} "
+            f"{name}: result count mismatch for users {users} "
             f"({len(task.requests)} total users): expected {len(task.requests)}, got {len(results)}"
         )
     values = {f"recall_at_{cutoff}": [] for cutoff in cutoffs}
@@ -75,7 +103,7 @@ def evaluate(task: EvalTask, model: Recommender, ks=(10, 50)) -> ModelReport:
             or bool(set(ranked) & request.exclude)
         )
         if violation:
-            raise ValueError(f"{model.name}: invalid recommendations for user {request.user_id}")
+            raise ValueError(f"{name}: invalid recommendations for user {request.user_id}")
         truth = task.truth[request.user_id]
         for cutoff in cutoffs:
             values[f"recall_at_{cutoff}"].append(recall_at_k(ranked, truth, cutoff))
@@ -107,13 +135,28 @@ def evaluate(task: EvalTask, model: Recommender, ks=(10, 50)) -> ModelReport:
     }
     intervals = {name: _bootstrap(arrays[name]) for name in ("recall_at_10", "ndcg_at_10")}
     return ModelReport(
-        name=model.name,
+        name=name,
         fit_seconds=fit_seconds,
         recommend_seconds=recommend_seconds,
         fallback_users=fallback_users,
         overall=overall,
         slices=slices,
         confidence_intervals=intervals,
+        slice_confidence_intervals={
+            slice_name: {
+                metric: _bootstrap(
+                    arrays[metric][
+                        [
+                            i
+                            for i, request in enumerate(task.requests)
+                            if task.slices[request.user_id] == slice_name
+                        ]
+                    ]
+                )
+                for metric in ("recall_at_10", "ndcg_at_10")
+            }
+            for slice_name in slices
+        },
         catalog_coverage_at_10=len(covered) / len(catalog) if catalog else 0.0,
         truth_businesses=total_truth,
         truth_outside_catalog=outside,
@@ -148,8 +191,8 @@ def write_reports(cfg: Config, split: str, reports: list[ModelReport]) -> tuple[
     lines.extend(
         [
             "",
-            f"| Model | Slice | {header} |",
-            "| " + " | ".join(["---"] * (len(metrics) + 2)) + " |",
+            f"| Model | Slice | {header} | Recall@10 95% CI | NDCG@10 95% CI |",
+            "| " + " | ".join(["---"] * (len(metrics) + 4)) + " |",
         ]
     )
     for report in reports:
@@ -157,7 +200,11 @@ def write_reports(cfg: Config, split: str, reports: list[ModelReport]) -> tuple[
             numbers = " | ".join(
                 str(summary[key]) if key == "users" else f"{summary[key]:.6f}" for key in metrics
             )
-            lines.append(f"| {report.name} | {slice_name} | {numbers} |")
+            intervals = " | ".join(
+                f"[{lower:.6f}, {upper:.6f}]"
+                for lower, upper in report.slice_confidence_intervals[slice_name].values()
+            )
+            lines.append(f"| {report.name} | {slice_name} | {numbers} | {intervals} |")
     lines.extend(
         [
             "",

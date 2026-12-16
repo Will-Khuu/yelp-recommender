@@ -69,3 +69,10 @@ def test_nonexistent_raw_dir(config_path, monkeypatch, tmp_path):
     monkeypatch.setenv("YELP_RAW_DIR", str(tmp_path / "missing"))
     with pytest.raises(SystemExit, match="YELP_RAW_DIR"):
         load_config(config_path)
+
+
+@pytest.mark.parametrize("value", ["2021-01-01T00:00:00", "2020-07-01T00:00:00Z", '"bad"'])
+def test_invalid_ranker_boundary(config_path, value):
+    config_path.write_text(config_path.read_text().replace("2020-07-01T00:00:00", value))
+    with pytest.raises(ValueError, match="ranker_train_start"):
+        load_config(config_path)
