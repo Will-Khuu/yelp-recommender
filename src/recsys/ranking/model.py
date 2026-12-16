@@ -1,4 +1,6 @@
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -94,3 +96,17 @@ class Ranker:
         matrix = self._matrix(frame)
         end = self.booster.best_iteration + 1 if hasattr(self.booster, "best_iteration") else 0
         return self.booster.predict(matrix, iteration_range=(0, end))
+
+    def save(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        self.booster.save_model(path / "ranker.json")
+        (path / "ranker_meta.json").write_text(
+            json.dumps({"params": self.params, "features": self.features}, indent=2) + "\n"
+        )
+
+    @classmethod
+    def load(cls, path: Path) -> "Ranker":
+        meta = json.loads((path / "ranker_meta.json").read_text())
+        model = cls(meta["features"], meta["params"])
+        model.booster = xgb.Booster(model_file=path / "ranker.json")
+        return model

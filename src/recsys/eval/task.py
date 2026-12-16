@@ -68,15 +68,7 @@ def build_window_task(
         for user, items in seen.group_by("user_id").agg("business_id").iter_rows()
     }
     counts = dict(past.group_by("user_id").len().iter_rows())
-    located = past.join(businesses.select("business_id", "metro"), on="business_id")
-    metros = dict(
-        located.group_by("user_id", "metro")
-        .len()
-        .sort(["user_id", "len", "metro"], descending=[False, True, False])
-        .unique("user_id", keep="first", maintain_order=True)
-        .select("user_id", "metro")
-        .iter_rows()
-    )
+    metros = home_metros(past, businesses)
     earliest = dict(
         evaluation.join(businesses.select("business_id", "metro"), on="business_id")
         .sort(["ts", "metro", "business_id"])
@@ -97,3 +89,15 @@ def build_window_task(
         for metro, items in catalog.group_by("metro").agg("business_id").iter_rows()
     }
     return EvalTask(name, history, requests, truth, slices, catalog_by_metro)
+
+
+def home_metros(past: pl.DataFrame, businesses: pl.DataFrame) -> dict[str, str]:
+    located = past.join(businesses.select("business_id", "metro"), on="business_id")
+    return dict(
+        located.group_by("user_id", "metro")
+        .len()
+        .sort(["user_id", "len", "metro"], descending=[False, True, False])
+        .unique("user_id", keep="first", maintain_order=True)
+        .select("user_id", "metro")
+        .iter_rows()
+    )

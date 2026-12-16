@@ -1,5 +1,7 @@
+import json
 from collections.abc import Sequence
 from datetime import timedelta
+from pathlib import Path
 
 import polars as pl
 
@@ -38,6 +40,16 @@ class Popular:
                     selected.append(item)
             results.append(selected)
         return results
+
+    def save(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "ranked.json").write_text(json.dumps(self.ranked) + "\n")
+
+    @classmethod
+    def load(cls, path: Path):
+        model = cls()
+        model.ranked = json.loads((path / "ranked.json").read_text())
+        return model
 
 
 class RecentPopular(Popular):

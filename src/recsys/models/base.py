@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from pathlib import Path
+from typing import Protocol, Self
 
 import polars as pl
 
@@ -33,3 +34,8 @@ class Recommender(Protocol):
     def fit(self, history: History) -> None: ...
 
     def recommend(self, requests: Sequence[Request], k: int) -> list[list[str]]: ...
+
+    def save(self, path: Path) -> None: ...
+
+    @classmethod
+    def load(cls, path: Path) -> Self: ...

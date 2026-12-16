@@ -10,7 +10,7 @@ from recsys.models.als import ALS
 from recsys.models.base import History
 from recsys.models.popular import RecentPopular
 from recsys.models.two_tower import TwoTower
-from recsys.ranking.features import FEATURE_GROUPS, FeatureInputs, build_features
+from recsys.ranking.features import FEATURE_GROUPS, FeatureInputs, FeatureStore
 from recsys.retrieval import CandidateGenerator
 
 
@@ -74,7 +74,9 @@ def feature_case():
 
 
 def test_hand_features_and_cold(feature_case):
-    result = build_features(*feature_case)
+    result = FeatureStore.build(feature_case[1], feature_case[2]).features(
+        feature_case[0], feature_case[3]
+    )
     row = result.row(0, named=True)
     assert row["b_pos_90d"] == 1
     assert row["b_stars_smoothed"] == pytest.approx((5 + 10 * 10 / 3) / 11)
@@ -98,7 +100,9 @@ def test_hand_features_and_cold(feature_case):
 
 def test_future_invariance(feature_case):
     pairs, history, inputs, generator = feature_case
-    expected = build_features(*feature_case)
+    expected = FeatureStore.build(feature_case[1], feature_case[2]).features(
+        feature_case[0], feature_case[3]
+    )
     future = pl.DataFrame(
         {"business_id": ["a", "a"], "ts": [history.split_start, datetime(2022, 1, 1)]}
     )
@@ -111,19 +115,23 @@ def test_future_invariance(feature_case):
             pl.lit(datetime(2022, 1, 1)).alias("yelping_since"),
         ),
     )
-    assert_frame_equal(expected, build_features(pairs, history, changed, generator))
+    assert_frame_equal(expected, FeatureStore.build(history, changed).features(pairs, generator))
 
 
 def test_empty_pairs(feature_case):
     pairs, history, inputs, generator = feature_case
-    result = build_features(pairs.head(0), history, inputs, generator)
+    result = FeatureStore.build(history, inputs).features(pairs.head(0), generator)
     assert result.height == 0
     assert "x_tt_max_sim" in result.columns
 
 
 def test_vector_scores(feature_case):
     pairs, history, inputs, generator = feature_case
-    row = build_features(*feature_case).row(0, named=True)
+    row = (
+        FeatureStore.build(feature_case[1], feature_case[2])
+        .features(feature_case[0], feature_case[3])
+        .row(0, named=True)
+    )
     tower = generator.sources["two_tower"]
     assert row["score_two_tower"] == pytest.approx(
         float(tower.user_vectors(["u"])[0] @ tower.vectors[0])
@@ -139,7 +147,7 @@ def test_similarity_uses_latest_positive(feature_case, monkeypatch):
     ).reverse()
     history = replace(history, interactions=reviews)
     generator.fit(history)
-    row = build_features(pairs, history, inputs, generator).row(0, named=True)
+    row = FeatureStore.build(history, inputs).features(pairs, generator).row(0, named=True)
     tower = generator.sources["two_tower"]
     earlier_positive = (
         (pl.col("user_id") == "u")

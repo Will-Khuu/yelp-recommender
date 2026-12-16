@@ -1,5 +1,7 @@
+import json
 from collections import Counter, defaultdict
 from collections.abc import Sequence
+from pathlib import Path
 
 import faiss
 import numpy as np
@@ -178,20 +180,18 @@ class TwoTower:
 
     def user_vectors(self, user_ids) -> np.ndarray:
         vectors = np.zeros((len(user_ids), self.dim), dtype=np.float32)
-        for start in range(0, len(user_ids), 1024):
-            batch = user_ids[start : start + 1024]
-            inputs = np.zeros((len(batch), self.max_history), dtype=np.int64)
-            mask = np.zeros_like(inputs, dtype=bool)
-            for row, user in enumerate(batch):
+        with torch.no_grad():
+            for row, user in enumerate(user_ids):
                 items = self.histories.get(user, [])
-                inputs[row, : len(items)] = items
-                mask[row, : len(items)] = True
-            if not self.items:
-                continue
-            with torch.no_grad():
-                output = self.user_tower(torch.from_numpy(inputs), torch.from_numpy(mask)).numpy()
-            output[~mask.any(axis=1)] = 0
-            vectors[start : start + len(batch)] = output
+                if not items:
+                    continue
+                inputs = np.zeros((1, self.max_history), dtype=np.int64)
+                mask = np.zeros_like(inputs, dtype=bool)
+                inputs[0, : len(items)] = items
+                mask[0, : len(items)] = True
+                vectors[row] = self.user_tower(
+                    torch.from_numpy(inputs), torch.from_numpy(mask)
+                ).numpy()[0]
         return vectors
 
     def covers(self, user_id: str) -> bool:
@@ -224,3 +224,88 @@ class TwoTower:
                         item for item in ranked if item not in requests[position].exclude
                     ][:k]
         return results
+
+    def save(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "item_tower": self.item_tower.state_dict(),
+                "user_tower": self.user_tower.state_dict(),
+            },
+            path / "towers.pt",
+        )
+        np.save(path / "vectors.npy", self.vectors)
+        params = {
+            name: getattr(self, name)
+            for name in (
+                "dim",
+                "epochs",
+                "batch_size",
+                "lr",
+                "temperature",
+                "max_history",
+                "min_category_count",
+            )
+        }
+        meta = {
+            **params,
+            "n_items": len(self.items),
+            "n_categories": self.item_tower.category_bag.num_embeddings - 1,
+            "n_metros": self.item_tower.metro_embedding.num_embeddings,
+            "items": self.items,
+            "metro_items": {metro: items.tolist() for metro, items in self.metro_items.items()},
+        }
+        (path / "two_tower.json").write_text(json.dumps(meta) + "\n")
+        pl.DataFrame(
+            list(self.histories.items()),
+            schema={"user_id": pl.String, "items": pl.List(pl.Int64)},
+            orient="row",
+        ).write_parquet(path / "histories.parquet")
+        self.popular.save(path / "popular")
+
+    @classmethod
+    def load(cls, path: Path):
+        torch.set_num_threads(1)
+        faiss.omp_set_num_threads(1)
+        meta = json.loads((path / "two_tower.json").read_text())
+        model = cls(
+            **{
+                name: meta[name]
+                for name in (
+                    "dim",
+                    "epochs",
+                    "batch_size",
+                    "lr",
+                    "temperature",
+                    "max_history",
+                    "min_category_count",
+                )
+            }
+        )
+        model.items = meta["items"]
+        model.item_tower = ItemTower(
+            meta["n_items"],
+            meta["n_categories"],
+            meta["n_metros"],
+            torch.zeros((meta["n_items"], 8), dtype=torch.long),
+            torch.zeros(meta["n_items"], dtype=torch.long),
+            model.dim,
+        )
+        model.user_tower = UserTower(model.item_tower.id_embedding, model.dim)
+        states = torch.load(path / "towers.pt", weights_only=True, map_location="cpu")
+        model.item_tower.load_state_dict(states["item_tower"])
+        model.user_tower.load_state_dict(states["user_tower"])
+        model.item_tower.eval()
+        model.user_tower.eval()
+        model.vectors = np.load(path / "vectors.npy", allow_pickle=False)
+        model.histories = dict(pl.read_parquet(path / "histories.parquet").iter_rows())
+        model.metro_items = {
+            metro: np.array(items, dtype=np.int64) for metro, items in meta["metro_items"].items()
+        }
+        model.indexes = {}
+        for metro, indices in model.metro_items.items():
+            index = faiss.IndexFlatIP(model.dim)
+            index.add(model.vectors[indices])
+            model.indexes[metro] = index
+        model.popular = RecentPopular.load(path / "popular")
+        return model

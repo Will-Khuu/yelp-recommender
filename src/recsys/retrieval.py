@@ -1,6 +1,8 @@
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import zip_longest
+from pathlib import Path
 
 from recsys.eval.task import EvalTask
 from recsys.models import REGISTRY
@@ -71,6 +73,27 @@ class CandidateGenerator:
                         ordered.setdefault(business, Candidate(business, ranks[business]))
             merged.append(list(ordered.values()))
         return merged
+
+    def save(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "generator.json").write_text(
+            json.dumps(
+                {
+                    "sources": list(self.sources),
+                    "per_source": self.per_source,
+                    "backfill": self.backfill,
+                }
+            )
+            + "\n"
+        )
+        for name, source in self.sources.items():
+            source.save(path / name)
+
+    @classmethod
+    def load(cls, path: Path) -> "CandidateGenerator":
+        meta = json.loads((path / "generator.json").read_text())
+        sources = {name: REGISTRY[name].load(path / name) for name in meta["sources"]}
+        return cls(sources, meta["per_source"], meta["backfill"])
 
 
 @dataclass(frozen=True)
