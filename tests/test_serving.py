@@ -80,7 +80,7 @@ def test_api_matches_offline(trained_cfg, tmp_path):
     stage = build_stage(trained_cfg, task, load_feature_inputs(trained_cfg), sample_negatives=None)
     assert task.requests
     scores = Ranker.load(trained_cfg.data_dir).score(stage.frame)
-    offline = rank_lists(stage, scores, 10)
+    offline = rank_lists(stage.frame, task.requests, scores, 10)
     offline_scores = dict(
         zip(stage.frame.select("user_id", "business_id").iter_rows(), scores, strict=True)
     )

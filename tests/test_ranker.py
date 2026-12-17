@@ -9,8 +9,9 @@ from recsys.eval.run import evaluate, score_lists
 from recsys.eval.task import build_task
 from recsys.models.popular import Popular
 from recsys.ranking import pipeline
+from recsys.ranking.features import FEATURE_GROUPS, load_feature_inputs
 from recsys.ranking.model import Ranker
-from recsys.ranking.pipeline import Stage, rank_lists
+from recsys.ranking.pipeline import build_eval_stage, build_stage, rank_eval, rank_lists
 
 
 def test_ranker_behavior(tiny_rounds, tmp_path):
@@ -55,8 +56,9 @@ def test_score_lists_and_ties(fixture_cfg):
         for item, pos in [("c", 2), ("b", 0), ("a", 1)]
     ]
     frame = pl.DataFrame(rows, schema=["user_id", "business_id", "list_position"], orient="row")
-    stage = Stage(task, frame, None)
-    assert rank_lists(stage, np.zeros(frame.height), 2) == [["b", "a"] for _ in task.requests]
+    assert rank_lists(frame, task.requests, np.zeros(frame.height), 2) == [
+        ["b", "a"] for _ in task.requests
+    ]
 
 
 def test_pipeline_end_to_end(trained_cfg):
@@ -75,3 +77,39 @@ def test_pipeline_end_to_end(trained_cfg):
     assert meta_path.read_bytes() == saved_meta
     assert [r.name for r in test.comparison] == ["retrieval_order", "two_tower", "ranker"]
     assert test.stage_sizes["test"]["rows"] > 0
+
+
+@pytest.mark.parametrize("count", [None, 1])
+def test_build_stage_chunk_invariance(trained_cfg, count):
+    task = build_task(trained_cfg, "val")
+    inputs = load_feature_inputs(trained_cfg)
+    small = build_stage(trained_cfg, task, inputs, sample_negatives=count, chunk_users=1)
+    full = build_stage(
+        trained_cfg, task, inputs, sample_negatives=count, chunk_users=len(task.requests) + 1
+    )
+    assert small.frame.equals(full.frame)
+    if count is not None:
+        unsampled = build_stage(trained_cfg, task, inputs, sample_negatives=None)
+        assert full.frame.height < unsampled.frame.height
+        assert full.frame["label"].sum() == unsampled.frame["label"].sum()
+
+
+def test_rank_eval_chunk_invariance(trained_cfg):
+    task = build_task(trained_cfg, "val")
+    inputs = load_feature_inputs(trained_cfg)
+    full = build_stage(trained_cfg, task, inputs, sample_negatives=None)
+    features = [feature for group in FEATURE_GROUPS.values() for feature in group]
+    ranker = Ranker(features, {"max_depth": 2, "min_child_weight": 1})
+    ranker.fit(full.frame)
+    stage = build_eval_stage(task, inputs)
+    small = rank_eval(stage, {"ranker": ranker}, 50, chunk_users=1)
+    large = rank_eval(stage, {"ranker": ranker}, 50, chunk_users=len(task.requests) + 1)
+    expected = {
+        "ranker": rank_lists(full.frame, task.requests, ranker.score(full.frame), 50),
+        "retrieval_order": rank_lists(
+            full.frame, task.requests, -full.frame["list_position"].to_numpy(), 50
+        ),
+    }
+    assert small.lists == large.lists == expected
+    assert small.rows == large.rows == full.frame.height
+    assert small.positives == large.positives == int(full.frame["label"].sum())
