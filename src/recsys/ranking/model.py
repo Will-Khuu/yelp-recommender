@@ -22,8 +22,7 @@ NUM_BOOST_ROUND = 1000
 EARLY_STOPPING_ROUNDS = 50
 
 
-def sample_negatives(frame: pl.DataFrame, count: int, seed: int = 0) -> pl.DataFrame:
-    rng = np.random.default_rng(seed)
+def sample_negatives(frame: pl.DataFrame, count: int, rng: np.random.Generator) -> pl.DataFrame:
     indices = []
     for _, rows, labels in (
         frame.with_row_index("row")
@@ -72,7 +71,9 @@ class Ranker:
         frame = frame.join(eligible.select("user_id"), on="user_id", how="semi")
         if frame.is_empty():
             raise ValueError("Ranker training requires users with positive labels")
-        frame = sample_negatives(frame, self.negatives_per_user, self.seed).sort("user_id")
+        frame = sample_negatives(
+            frame, self.negatives_per_user, np.random.default_rng(self.seed)
+        ).sort("user_id")
         users = sorted(frame["user_id"].unique())
         rng = np.random.default_rng(self.seed)
         count = min(len(users) - 1, max(1, int(len(users) * self.early_stopping_users)))
