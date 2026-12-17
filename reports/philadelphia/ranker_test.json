@@ -1,0 +1,344 @@
+{
+  "comparison": [
+    {
+      "name": "retrieval_order",
+      "fit_seconds": 0.0,
+      "recommend_seconds": 0.0,
+      "fallback_users": 0,
+      "overall": {
+        "users": 19642,
+        "recall_at_10": 0.029970888512920676,
+        "recall_at_50": 0.09473651177013545,
+        "ndcg_at_10": 0.018797097238292662,
+        "hit_rate_at_10": 0.052336829243457894
+      },
+      "slices": {
+        "cold": {
+          "users": 9464,
+          "recall_at_10": 0.027370974961980123,
+          "recall_at_50": 0.08935356964987079,
+          "ndcg_at_10": 0.016683850069046834,
+          "hit_rate_at_10": 0.040363482671174976
+        },
+        "light": {
+          "users": 4750,
+          "recall_at_10": 0.03063856123961387,
+          "recall_at_50": 0.09531789068089377,
+          "ndcg_at_10": 0.01830707051592057,
+          "hit_rate_at_10": 0.048842105263157895
+        },
+        "warm": {
+          "users": 5428,
+          "recall_at_10": 0.0339196977233681,
+          "recall_at_50": 0.10361319091532382,
+          "ndcg_at_10": 0.022910471987926034,
+          "hit_rate_at_10": 0.07627118644067797
+        }
+      },
+      "confidence_intervals": {
+        "recall_at_10": [
+          0.027794424903043832,
+          0.03213766329518775
+        ],
+        "ndcg_at_10": [
+          0.017376132146908148,
+          0.020198376131873415
+        ]
+      },
+      "slice_confidence_intervals": {
+        "cold": {
+          "recall_at_10": [
+            0.024256523758127924,
+            0.0304486447144201
+          ],
+          "ndcg_at_10": [
+            0.014766337085379133,
+            0.018697381794313673
+          ]
+        },
+        "light": {
+          "recall_at_10": [
+            0.02626226819813662,
+            0.034985006720164614
+          ],
+          "ndcg_at_10": [
+            0.015576482523679588,
+            0.021130971869350118
+          ]
+        },
+        "warm": {
+          "recall_at_10": [
+            0.0298437901101446,
+            0.03826564421310257
+          ],
+          "ndcg_at_10": [
+            0.02026068081538282,
+            0.02576761270755048
+          ]
+        }
+      },
+      "catalog_coverage_at_10": 0.16514834120913918,
+      "truth_businesses": 34261,
+      "truth_outside_catalog": 1525,
+      "truth_outside_catalog_share": 0.044511251860716264,
+      "users_with_truth_outside_catalog": 1403
+    },
+    {
+      "name": "two_tower",
+      "fit_seconds": 0.0,
+      "recommend_seconds": 2.202211541996803,
+      "fallback_users": 10350,
+      "overall": {
+        "users": 19642,
+        "recall_at_10": 0.031158875284822595,
+        "recall_at_50": 0.09824212848307233,
+        "ndcg_at_10": 0.019423879332572586,
+        "hit_rate_at_10": 0.05452601568068425
+      },
+      "slices": {
+        "cold": {
+          "users": 9464,
+          "recall_at_10": 0.027370974961980123,
+          "recall_at_50": 0.08935356964987079,
+          "ndcg_at_10": 0.016683850069046834,
+          "hit_rate_at_10": 0.040363482671174976
+        },
+        "light": {
+          "users": 4750,
+          "recall_at_10": 0.02904377240271977,
+          "recall_at_50": 0.09027855347341415,
+          "ndcg_at_10": 0.017425958565917953,
+          "hit_rate_at_10": 0.04484210526315789
+        },
+        "warm": {
+          "users": 5428,
+          "recall_at_10": 0.039614186144323243,
+          "recall_at_50": 0.12070865429244887,
+          "ndcg_at_10": 0.025949627415037077,
+          "hit_rate_at_10": 0.08769344141488578
+        }
+      },
+      "confidence_intervals": {
+        "recall_at_10": [
+          0.029037997267905437,
+          0.0331852808877352
+        ],
+        "ndcg_at_10": [
+          0.018113250439070253,
+          0.02073351329225113
+        ]
+      },
+      "slice_confidence_intervals": {
+        "cold": {
+          "recall_at_10": [
+            0.024256523758127924,
+            0.0304486447144201
+          ],
+          "ndcg_at_10": [
+            0.014766337085379133,
+            0.018697381794313673
+          ]
+        },
+        "light": {
+          "recall_at_10": [
+            0.024507438596491227,
+            0.033616136245609926
+          ],
+          "ndcg_at_10": [
+            0.014649425188135392,
+            0.0201062686546149
+          ]
+        },
+        "warm": {
+          "recall_at_10": [
+            0.03522874953826082,
+            0.04370204742051033
+          ],
+          "ndcg_at_10": [
+            0.023209933632568198,
+            0.028798064714004305
+          ]
+        }
+      },
+      "catalog_coverage_at_10": 0.26014517464802456,
+      "truth_businesses": 34261,
+      "truth_outside_catalog": 1525,
+      "truth_outside_catalog_share": 0.044511251860716264,
+      "users_with_truth_outside_catalog": 1403
+    },
+    {
+      "name": "ranker",
+      "fit_seconds": 21.907795832987176,
+      "recommend_seconds": 34.87796683300985,
+      "fallback_users": 0,
+      "overall": {
+        "users": 19642,
+        "recall_at_10": 0.042379589307485574,
+        "recall_at_50": 0.12147276127068203,
+        "ndcg_at_10": 0.02546491565093272,
+        "hit_rate_at_10": 0.07142857142857142
+      },
+      "slices": {
+        "cold": {
+          "users": 9464,
+          "recall_at_10": 0.028579172614603274,
+          "recall_at_50": 0.0910253084024515,
+          "ndcg_at_10": 0.017393964855235915,
+          "hit_rate_at_10": 0.04215976331360947
+        },
+        "light": {
+          "users": 4750,
+          "recall_at_10": 0.05604804757027666,
+          "recall_at_50": 0.1413820498948053,
+          "ndcg_at_10": 0.03232962654428885,
+          "hit_rate_at_10": 0.07810526315789473
+        },
+        "warm": {
+          "users": 5428,
+          "recall_at_10": 0.0544801727329057,
+          "recall_at_50": 0.1571370156885796,
+          "ndcg_at_10": 0.033529783297770024,
+          "hit_rate_at_10": 0.11661753868828298
+        }
+      },
+      "confidence_intervals": {
+        "recall_at_10": [
+          0.04000309245225208,
+          0.04496357271750279
+        ],
+        "ndcg_at_10": [
+          0.024010127199250303,
+          0.02713624094277737
+        ]
+      },
+      "slice_confidence_intervals": {
+        "cold": {
+          "recall_at_10": [
+            0.02589888266254663,
+            0.03178592970198695
+          ],
+          "ndcg_at_10": [
+            0.015541863941876014,
+            0.019439801315503862
+          ]
+        },
+        "light": {
+          "recall_at_10": [
+            0.04968029071925666,
+            0.06184237371471117
+          ],
+          "ndcg_at_10": [
+            0.028529401847390307,
+            0.03585765458388368
+          ]
+        },
+        "warm": {
+          "recall_at_10": [
+            0.04944826893907197,
+            0.05960259652123064
+          ],
+          "ndcg_at_10": [
+            0.030525484214767515,
+            0.036511579919689285
+          ]
+        }
+      },
+      "catalog_coverage_at_10": 0.14970526623471525,
+      "truth_businesses": 34261,
+      "truth_outside_catalog": 1525,
+      "truth_outside_catalog_share": 0.044511251860716264,
+      "users_with_truth_outside_catalog": 1403
+    }
+  ],
+  "grid": [],
+  "ablation": {},
+  "feature_importance": {
+    "list_position": 21.893644332885742,
+    "n_sources": 18.113866806030273,
+    "b_pos_180d": 14.883696556091309,
+    "x_dist_km": 12.051959037780762,
+    "x_tt_max_sim": 9.457601547241211,
+    "b_pos_prev_180d": 9.362143516540527,
+    "b_reviews_all": 9.205798149108887,
+    "rank_two_tower": 8.944976806640625,
+    "b_pos_90d": 8.826611518859863,
+    "b_attr_RestaurantsGoodForGroups": 8.169144630432129,
+    "b_pos_all": 8.008356094360352,
+    "b_age_days": 7.9768595695495605,
+    "b_checkins_180d": 7.436887264251709,
+    "rank_recent_popular": 7.2879557609558105,
+    "score_als": 7.043057441711426,
+    "b_attr_RestaurantsReservations": 7.000731945037842,
+    "b_attr_RestaurantsTakeOut": 6.978245258331299,
+    "x_cat_share": 6.881830215454102,
+    "u_reviews": 6.836880207061768,
+    "b_price": 6.834606170654297
+  },
+  "stage_sizes": {
+    "val": {
+      "users": 17500,
+      "rows": 1761401,
+      "positives": 11401,
+      "seconds": 251.8452774590114
+    },
+    "test": {
+      "users": 19642,
+      "rows": 12230055,
+      "positives": 13846,
+      "seconds": 288.9011466249649
+    }
+  },
+  "chosen_params": {
+    "objective": "rank:ndcg",
+    "eval_metric": "ndcg@10",
+    "eta": 0.05,
+    "max_depth": 8,
+    "min_child_weight": 50,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "lambdarank_pair_method": "topk",
+    "tree_method": "hist",
+    "seed": 0
+  },
+  "features": [
+    "rank_two_tower",
+    "rank_als",
+    "rank_recent_popular",
+    "list_position",
+    "n_sources",
+    "score_two_tower",
+    "score_als",
+    "b_pos_all",
+    "b_pos_90d",
+    "b_pos_180d",
+    "b_pos_prev_180d",
+    "b_reviews_all",
+    "b_stars_smoothed",
+    "b_age_days",
+    "b_checkins_180d",
+    "b_tips_180d",
+    "b_n_categories",
+    "b_price",
+    "b_noise",
+    "b_attr_BusinessAcceptsCreditCards",
+    "b_attr_BikeParking",
+    "b_attr_GoodForKids",
+    "b_attr_HasTV",
+    "b_attr_OutdoorSeating",
+    "b_attr_RestaurantsDelivery",
+    "b_attr_RestaurantsGoodForGroups",
+    "b_attr_RestaurantsReservations",
+    "b_attr_RestaurantsTakeOut",
+    "b_attr_WheelchairAccessible",
+    "b_attr_Caters",
+    "u_reviews",
+    "u_mean_stars",
+    "u_pos_share",
+    "u_age_days",
+    "u_yelping_days",
+    "u_elite_years",
+    "x_dist_km",
+    "x_cat_share",
+    "x_tt_max_sim"
+  ]
+}

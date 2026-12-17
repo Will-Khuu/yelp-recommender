@@ -33,6 +33,7 @@ def main() -> None:
     command = commands.add_parser("bundle")
     command.add_argument("--config", type=Path, required=True)
     command.add_argument("--out", type=Path, required=True)
+    command.add_argument("--split", choices=("val", "test"), default="val")
     args = parser.parse_args()
     if args.command == "evaluate":
         names = args.models.split(",")
@@ -52,7 +53,7 @@ def main() -> None:
     elif args.command == "bundle":
         from recsys.serving.bundle import build_bundle
 
-        build_bundle(cfg, args.out)
+        build_bundle(cfg, args.out, args.split)
         print(args.out)
     elif args.command == "rank":
         from recsys.ranking.pipeline import run_test, run_val, write_ranker_report

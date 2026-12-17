@@ -1,0 +1,84 @@
+{
+  "overall": {
+    "users": 90208,
+    "candidate_recall": 0.5368740752911942,
+    "mean_list_length": 605.9637504434196,
+    "source_recall": {
+      "two_tower": 0.147938642286131,
+      "als": 0.12253160332843062,
+      "recent_popular": 0.4144341297377896
+    },
+    "only_by_source": {
+      "two_tower": 0.03932087576717412,
+      "als": 0.021162648845981173,
+      "recent_popular": 0.36330438824700795
+    },
+    "covered_share": {
+      "two_tower": 0.44615776871230933,
+      "als": 0.44615776871230933,
+      "recent_popular": 1.0
+    }
+  },
+  "slices": {
+    "cold": {
+      "users": 46163,
+      "candidate_recall": 0.6374074744606704,
+      "mean_list_length": 700.0,
+      "source_recall": {
+        "two_tower": 0.0,
+        "als": 0.0,
+        "recent_popular": 0.6374074744606704
+      },
+      "only_by_source": {
+        "two_tower": 0.0,
+        "als": 0.0,
+        "recent_popular": 0.6374074744606704
+      },
+      "covered_share": {
+        "two_tower": 0.0,
+        "als": 0.0,
+        "recent_popular": 1.0
+      }
+    },
+    "light": {
+      "users": 22251,
+      "candidate_recall": 0.41122698782224504,
+      "mean_list_length": 537.8274234865848,
+      "source_recall": {
+        "two_tower": 0.24263496871739143,
+        "als": 0.21760921604876923,
+        "recent_popular": 0.20349727521324903
+      },
+      "only_by_source": {
+        "two_tower": 0.06267664874864576,
+        "als": 0.04649669055379709,
+        "recent_popular": 0.11032132485598911
+      },
+      "covered_share": {
+        "two_tower": 0.833131095231675,
+        "als": 0.833131095231675,
+        "recent_popular": 1.0
+      }
+    },
+    "warm": {
+      "users": 21794,
+      "candidate_recall": 0.4522108669499564,
+      "mean_list_length": 476.34578324309444,
+      "source_recall": {
+        "two_tower": 0.3646131207863002,
+        "als": 0.2850008354019411,
+        "recent_popular": 0.15750274667746123
+      },
+      "only_by_source": {
+        "two_tower": 0.09876293704226514,
+        "als": 0.040123078167648464,
+        "recent_popular": 0.041000330920783236
+      },
+      "covered_share": {
+        "two_tower": 0.9960998439937597,
+        "als": 0.9960998439937597,
+        "recent_popular": 1.0
+      }
+    }
+  }
+}

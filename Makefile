@@ -27,12 +27,12 @@ retrieve:
 rank:
 	$(PY) -m recsys rank --config $(CONFIG) --split $(SPLIT)
 
-ARTIFACTS ?= artifacts/$(basename $(notdir $(CONFIG)))
+ARTIFACTS ?= artifacts/$(basename $(notdir $(CONFIG)))-$(SPLIT)
 PORT ?= 8000
 IMAGE ?= yelp-recsys:dev
 
 bundle:
-	$(PY) -m recsys bundle --config $(CONFIG) --out $(ARTIFACTS)
+	$(PY) -m recsys bundle --config $(CONFIG) --out $(ARTIFACTS) --split $(SPLIT)
 
 serve:
 	RECSYS_BUNDLE=$(ARTIFACTS) $(PY) -m uvicorn --factory recsys.serving.app:app_from_env --port $(PORT)
