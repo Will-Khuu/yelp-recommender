@@ -1,10 +1,15 @@
 import json
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import polars as pl
 import xgboost as xgb
+
+from recsys.config import Config
+
+RankSplit = Literal["val", "test"]
 
 DEFAULT_PARAMS = {
     "objective": "rank:ndcg",
@@ -20,6 +25,10 @@ DEFAULT_PARAMS = {
 }
 NUM_BOOST_ROUND = 1000
 EARLY_STOPPING_ROUNDS = 50
+
+
+def ranker_dir(cfg: Config, split: RankSplit) -> Path:
+    return cfg.data_dir / f"ranker_{split}"
 
 
 def sample_negatives(frame: pl.DataFrame, count: int, rng: np.random.Generator) -> pl.DataFrame:

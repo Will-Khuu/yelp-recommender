@@ -17,7 +17,7 @@ from recsys.ranking.features import (
     candidate_pairs,
     load_feature_inputs,
 )
-from recsys.ranking.model import Ranker
+from recsys.ranking.model import Ranker, RankSplit, ranker_dir
 from recsys.ranking.model import sample_negatives as _sample
 from recsys.retrieval import CandidateGenerator, default_generator
 
@@ -156,9 +156,8 @@ def _fit(train, features, params):
     return ranker, perf_counter() - start
 
 
-def _save(cfg: Config, winner: Ranker) -> None:
-    cfg.data_dir.mkdir(parents=True, exist_ok=True)
-    winner.save(cfg.data_dir)
+def _save(cfg: Config, split: RankSplit, winner: Ranker) -> None:
+    winner.save(ranker_dir(cfg, split))
 
 
 def _finish(evaluation, retrieval_lists, winner, report, grid, ablation, sizes):
@@ -257,7 +256,7 @@ def run_val(cfg: Config) -> RankerReport:
         for group in ablation_rankers
     }
     ablation["cross"] = best
-    _save(cfg, winner)
+    _save(cfg, "val", winner)
     return _finish(evaluation, lists.lists["retrieval_order"], winner, best, grid, ablation, sizes)
 
 
@@ -274,6 +273,7 @@ def run_test(cfg: Config) -> RankerReport:
     evaluation = build_eval_stage(build_task(cfg, "test"), inputs)
     build_seconds = perf_counter() - start
     winner, fit_seconds = _fit(train, metadata["features"], metadata["chosen_params"])
+    _save(cfg, "test", winner)
     start = perf_counter()
     lists = rank_eval(evaluation, {"ranker": winner}, 50)
     sizes["test"] = {

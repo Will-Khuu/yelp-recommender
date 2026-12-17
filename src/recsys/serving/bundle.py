@@ -11,7 +11,7 @@ import polars as pl
 from recsys.config import Config
 from recsys.eval.task import build_task, home_metros
 from recsys.ranking.features import FeatureStore, load_feature_inputs
-from recsys.ranking.model import Ranker
+from recsys.ranking.model import Ranker, RankSplit, ranker_dir
 from recsys.retrieval import CandidateGenerator, default_generator
 
 
@@ -41,28 +41,32 @@ def _git_commit() -> str:
         return "unknown"
 
 
-def build_bundle(cfg: Config, out: Path) -> None:
+def build_bundle(cfg: Config, out: Path, split: RankSplit = "val") -> None:
     required = [
-        cfg.data_dir / "ranker.json",
-        cfg.data_dir / "ranker_meta.json",
-        cfg.reports_dir / "ranker_val.json",
+        ranker_dir(cfg, split) / "ranker.json",
+        ranker_dir(cfg, split) / "ranker_meta.json",
+        cfg.reports_dir / f"ranker_{split}.json",
     ]
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
-        raise BundleError(f"Missing files: {', '.join(missing)}; run `make rank` first")
-    report = json.loads((cfg.reports_dir / "ranker_val.json").read_text())
+        raise BundleError(
+            f"Missing files: {', '.join(missing)}; run `make rank SPLIT={split}` first"
+        )
+    report = json.loads((cfg.reports_dir / f"ranker_{split}.json").read_text())
     ranker_entry = next(
         (entry for entry in report["comparison"] if entry["name"] == "ranker"), None
     )
     if ranker_entry is None:
-        raise BundleError("ranker_val.json has no ranker entry; run `make rank` first")
+        raise BundleError(
+            f"ranker_{split}.json has no ranker entry; run `make rank SPLIT={split}` first"
+        )
     metrics = ranker_entry["overall"]
-    task = build_task(cfg, "val")
+    task = build_task(cfg, split)
     history = task.history
     generator = default_generator()
     generator.fit(history)
     store = FeatureStore.build(history, load_feature_inputs(cfg))
-    ranker = Ranker.load(cfg.data_dir)
+    ranker = Ranker.load(ranker_dir(cfg, split))
     tmp = out.with_name(out.name + ".tmp")
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -82,12 +86,13 @@ def build_bundle(cfg: Config, out: Path) -> None:
     manifest = {
         "name": cfg.name,
         "cutoff": history.split_start.isoformat(),
+        "split": split,
         "metros": sorted(history.businesses["metro"].unique()),
         "default_metro": cfg.metros[0] if cfg.metros is not None and len(cfg.metros) == 1 else None,
         "positive_min_stars": history.positive_min_stars,
         "features": ranker.features,
         "ranker_params": ranker.params,
-        "val_metrics": metrics,
+        "metrics": metrics,
         "git_commit": _git_commit(),
         "created_at": datetime.now(UTC).isoformat(),
     }

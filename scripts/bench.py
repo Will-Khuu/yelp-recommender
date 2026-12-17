@@ -19,20 +19,26 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=20)
     args = parser.parse_args()
     cfg = load_config(args.config)
-    task = build_task(cfg, "val")
-    if args.requests > len(task.requests):
-        parser.error(
-            f"--requests ({args.requests}) exceeds available requests ({len(task.requests)})"
-        )
-    indices = np.random.default_rng(args.seed).choice(
-        len(task.requests), args.requests, replace=False
-    )
-    requests = [task.requests[i] for i in indices]
     timings = {
         name: [] for name in ("client total", "server total", "retrieval", "features", "ranking")
     }
     slices = {name: [] for name in ("cold", "light", "warm")}
     with httpx.Client(base_url=args.url) as client:
+        response = client.get("/metadata")
+        response.raise_for_status()
+        metadata = response.json()
+        split = metadata.get("split")
+        if split not in ("val", "test"):
+            parser.error("/metadata must contain a split key with value 'val' or 'test'")
+        task = build_task(cfg, split)
+        if args.requests > len(task.requests):
+            parser.error(
+                f"--requests ({args.requests}) exceeds available requests ({len(task.requests)})"
+            )
+        indices = np.random.default_rng(args.seed).choice(
+            len(task.requests), args.requests, replace=False
+        )
+        requests = [task.requests[i] for i in indices]
 
         def send(request):
             response = client.get(
@@ -63,6 +69,7 @@ def main() -> None:
         "# Recommendation latency",
         "",
         f"URL: {args.url}",
+        f"Bundle split: {split}",
         f"Requests: {len(requests)}",
         f"Seed: {args.seed}",
         f"Platform: {platform.platform()}",

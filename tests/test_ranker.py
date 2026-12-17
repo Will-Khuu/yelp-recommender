@@ -10,7 +10,7 @@ from recsys.eval.task import build_task
 from recsys.models.popular import Popular
 from recsys.ranking import pipeline
 from recsys.ranking.features import FEATURE_GROUPS, load_feature_inputs
-from recsys.ranking.model import Ranker
+from recsys.ranking.model import Ranker, ranker_dir
 from recsys.ranking.pipeline import build_eval_stage, build_stage, rank_eval, rank_lists
 
 
@@ -67,14 +67,16 @@ def test_pipeline_end_to_end(trained_cfg):
     assert len(val_data["grid"]) == 1
     assert len(val_data["ablation"]) == 4
     assert (fixture_cfg.reports_dir / "ranker_val.md").exists()
-    assert (fixture_cfg.data_dir / "ranker.json").exists()
-    model_path = fixture_cfg.data_dir / "ranker.json"
-    meta_path = fixture_cfg.data_dir / "ranker_meta.json"
+    model_path = ranker_dir(fixture_cfg, "val") / "ranker.json"
+    meta_path = ranker_dir(fixture_cfg, "val") / "ranker_meta.json"
     saved_model = model_path.read_bytes()
     saved_meta = meta_path.read_bytes()
     test = pipeline.run_test(fixture_cfg)
     assert model_path.read_bytes() == saved_model
     assert meta_path.read_bytes() == saved_meta
+    test_ranker = Ranker.load(ranker_dir(fixture_cfg, "test"))
+    assert test_ranker.features == val_data["features"]
+    assert not (fixture_cfg.data_dir / "ranker.json").exists()
     assert [r.name for r in test.comparison] == ["retrieval_order", "two_tower", "ranker"]
     assert test.stage_sizes["test"]["rows"] > 0
 

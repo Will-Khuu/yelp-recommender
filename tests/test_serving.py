@@ -11,8 +11,8 @@ from recsys.models.als import ALS
 from recsys.models.popular import Popular, RecentPopular
 from recsys.models.two_tower import TwoTower
 from recsys.ranking.features import FeatureStore, candidate_pairs, load_feature_inputs
-from recsys.ranking.model import Ranker
-from recsys.ranking.pipeline import build_stage, rank_lists
+from recsys.ranking.model import Ranker, ranker_dir
+from recsys.ranking.pipeline import build_stage, rank_lists, run_test, write_ranker_report
 from recsys.retrieval import CandidateGenerator, default_generator
 from recsys.serving.app import app_from_env, create_app
 from recsys.serving.bundle import BundleError, build_bundle, load_bundle
@@ -71,15 +71,25 @@ def test_batch_invariance(trained_cfg):
     assert results == [als.recommend([request], 3)[0] for request in task.requests]
 
 
-def test_api_matches_offline(trained_cfg, tmp_path):
+@pytest.mark.parametrize("split", ("val", "test"))
+def test_api_matches_offline(trained_cfg, tmp_path, split):
+    if split == "test":
+        report = run_test(trained_cfg)
+        write_ranker_report(trained_cfg, "test", report)
     path = tmp_path / "bundle"
-    build_bundle(trained_cfg, path)
+    build_bundle(trained_cfg, path, split)
     bundle = load_bundle(path)
     client = TestClient(create_app(bundle))
-    task = build_task(trained_cfg, "val")
+    task = build_task(trained_cfg, split)
+    assert bundle.manifest["split"] == split
+    assert bundle.manifest["cutoff"] == task.history.split_start.isoformat()
+    report = json.loads((trained_cfg.reports_dir / f"ranker_{split}.json").read_text())
+    metrics = next(entry["overall"] for entry in report["comparison"] if entry["name"] == "ranker")
+    assert bundle.manifest["metrics"] == metrics
+    assert "val_metrics" not in bundle.manifest
     stage = build_stage(trained_cfg, task, load_feature_inputs(trained_cfg), sample_negatives=None)
     assert task.requests
-    scores = Ranker.load(trained_cfg.data_dir).score(stage.frame)
+    scores = Ranker.load(ranker_dir(trained_cfg, split)).score(stage.frame)
     offline = rank_lists(stage.frame, task.requests, scores, 10)
     offline_scores = dict(
         zip(stage.frame.select("user_id", "business_id").iter_rows(), scores, strict=True)
@@ -142,7 +152,9 @@ def test_bundle_files_and_rebuild(trained_cfg, tmp_path):
     build_bundle(trained_cfg, path)
     assert not path.with_name(path.name + ".tmp").exists()
     assert load_bundle(path).manifest["name"] == trained_cfg.name
-    (trained_cfg.data_dir / "ranker.json").unlink()
+    with pytest.raises(BundleError, match="SPLIT=test"):
+        build_bundle(trained_cfg, path, "test")
+    (ranker_dir(trained_cfg, "val") / "ranker.json").unlink()
     with pytest.raises(BundleError, match="ranker.json.*make rank"):
         build_bundle(trained_cfg, path)
 
