@@ -1,4 +1,4 @@
-# Yelp two-stage recommender
+# Yelp restaurant recommender
 
 For DSCI 553 at USC, I built a model that predicts a user's star rating for a business. It got 0.976 RMSE on the class data. Rating prediction isn't what a recommender actually does; it has to pick a short list out of thousands of businesses. So I rebuilt it as a two-stage system that retrieves candidates and then ranks them, evaluated it on a time-based split, and served it from a FastAPI app in Docker.
 
